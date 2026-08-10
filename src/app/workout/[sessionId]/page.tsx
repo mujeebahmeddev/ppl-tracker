@@ -15,6 +15,7 @@ import {
   getLastPerformance,
   groupSessionExercises,
   removeExerciseFromSession,
+  removeSetFromSessionExercise,
   updateSet,
 } from "@/lib/queries";
 import { VideoLink } from "@/components/VideoLink";
@@ -214,20 +215,12 @@ export default function WorkoutPage() {
         <SetTable
           sets={sets}
           exerciseId={se.exerciseId}
+          sessionExerciseId={se.id}
           setStyle={se.setStyle}
           flashId={flashId}
           onFlash={setFlashId}
           disabled={sessionCompleted}
         />
-        {!sessionCompleted && (
-          <button
-            type="button"
-            onClick={() => addSetToSessionExercise(se.id)}
-            className="btn-ghost mt-2 w-full"
-          >
-            + Add set
-          </button>
-        )}
       </div>
     );
   }
@@ -444,6 +437,7 @@ export default function WorkoutPage() {
 function SetTable({
   sets,
   exerciseId,
+  sessionExerciseId,
   setStyle,
   flashId,
   onFlash,
@@ -451,6 +445,7 @@ function SetTable({
 }: {
   sets: SetLog[];
   exerciseId: string;
+  sessionExerciseId: string;
   setStyle: SetStyle;
   flashId: string | null;
   onFlash: (id: string | null) => void;
@@ -467,10 +462,11 @@ function SetTable({
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-[2.25rem_1fr_1fr_3rem] gap-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+      <div className="grid grid-cols-[2rem_1fr_1fr_2.75rem_2.5rem] gap-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
         <span>#</span>
         <span>{timed ? "sec" : "kg"}</span>
         <span>{timed ? "kg" : amrap ? "reps+" : "reps"}</span>
+        <span className="text-center">Done</span>
         <span />
       </div>
       {hint && (
@@ -481,6 +477,11 @@ function SetTable({
             : `${hint.weight} kg × ${hint.reps}`}
         </p>
       )}
+      {hintReady && sets.length === 0 && (
+        <p className="py-2 text-sm text-[var(--muted)]">
+          No sets yet — tap + Add set.
+        </p>
+      )}
       {hintReady &&
         sets.map((set) => (
           <SetRow
@@ -489,13 +490,26 @@ function SetTable({
             hint={hint}
             setStyle={setStyle}
             disabled={disabled}
+            canRemove={!disabled}
             flashed={flashId === set.id}
             onCompleteFlash={() => {
               onFlash(set.id);
               window.setTimeout(() => onFlash(null), 300);
             }}
+            onRemove={() => {
+              void removeSetFromSessionExercise(set.id);
+            }}
           />
         ))}
+      {!disabled && (
+        <button
+          type="button"
+          onClick={() => addSetToSessionExercise(sessionExerciseId)}
+          className="btn-ghost w-full border border-dashed border-[var(--line)] text-[var(--accent)]"
+        >
+          + Add set
+        </button>
+      )}
     </div>
   );
 }
@@ -515,15 +529,19 @@ function SetRow({
   hint,
   setStyle,
   disabled,
+  canRemove,
   flashed,
   onCompleteFlash,
+  onRemove,
 }: {
   set: SetLog;
   hint: { weight: number; reps: number; durationSec: number } | null;
   setStyle: SetStyle;
   disabled?: boolean;
+  canRemove?: boolean;
   flashed: boolean;
   onCompleteFlash: () => void;
+  onRemove: () => void;
 }) {
   const timed = setStyle === "timed";
   const [weight, setWeight] = useState(() =>
@@ -560,11 +578,11 @@ function SetRow({
   }
 
   return (
-      <div
-        className={`grid grid-cols-[2.25rem_1fr_1fr_3rem] items-center gap-2 ${
-          flashed ? "set-complete-flash" : ""
-        }`}
-      >
+    <div
+      className={`grid grid-cols-[2rem_1fr_1fr_2.75rem_2.5rem] items-center gap-2 ${
+        flashed ? "set-complete-flash" : ""
+      }`}
+    >
       <span className="text-sm text-[var(--muted)]">{set.setNumber}</span>
       {timed ? (
         <>
@@ -622,6 +640,21 @@ function SetRow({
       >
         ✓
       </button>
+      {canRemove ? (
+        <button
+          type="button"
+          onClick={() => {
+            if (!confirm(`Remove set ${set.setNumber}?`)) return;
+            onRemove();
+          }}
+          aria-label={`Remove set ${set.setNumber}`}
+          className="flex h-12 items-center justify-center rounded-lg text-lg font-medium text-[var(--danger)] active:scale-95"
+        >
+          ×
+        </button>
+      ) : (
+        <span />
+      )}
     </div>
   );
 }

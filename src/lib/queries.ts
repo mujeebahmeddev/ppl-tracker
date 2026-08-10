@@ -238,6 +238,28 @@ export async function addSetToSessionExercise(
   });
 }
 
+/** Delete one set and renumber remaining sets for that exercise. */
+export async function removeSetFromSessionExercise(
+  setId: string,
+): Promise<void> {
+  const target = await db.sets.get(setId);
+  if (!target) return;
+
+  await db.transaction("rw", db.sets, async () => {
+    await db.sets.delete(setId);
+    const remaining = await db.sets
+      .where("sessionExerciseId")
+      .equals(target.sessionExerciseId)
+      .sortBy("setNumber");
+    for (const [index, set] of remaining.entries()) {
+      const nextNumber = index + 1;
+      if (set.setNumber !== nextNumber) {
+        await db.sets.update(set.id, { setNumber: nextNumber });
+      }
+    }
+  });
+}
+
 /** Remove one exercise (and its sets) from a live or past session. */
 export async function removeExerciseFromSession(
   sessionExerciseId: string,
