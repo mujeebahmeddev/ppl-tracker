@@ -38,6 +38,11 @@ Open [http://localhost:3000](http://localhost:3000).
 
 While signed in, local changes sync to your account. Signing in on another device pulls that backup down.
 
+**Password reset:** on Account → **Forgot password?** → enter email → open the Supabase reset link → set a new password.  
+In Supabase → **Authentication → URL Configuration**, allow:
+- `https://ppl-tracker-two.vercel.app/**`
+- `http://localhost:3000/**`
+
 Without those env vars, the app still works fully offline on the device.
 
 ## Deploy (recommended: Vercel)

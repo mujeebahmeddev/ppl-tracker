@@ -22,21 +22,32 @@ type AuthContextValue = {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  /** True after user opens a password-recovery email link. */
+  recoveryMode: boolean;
   syncStatus: SyncStatus;
   syncMessage?: string;
   signUp: (email: string, password: string) => Promise<string | null>;
   signIn: (email: string, password: string) => Promise<string | null>;
+  requestPasswordReset: (email: string) => Promise<string | null>;
+  updatePassword: (password: string) => Promise<string | null>;
+  clearRecoveryMode: () => void;
   signOut: () => Promise<void>;
   syncNow: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function accountRedirectUrl(): string {
+  if (typeof window === "undefined") return "";
+  return `${window.location.origin}/account`;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const configured = isSupabaseConfigured();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(configured);
+  const [recoveryMode, setRecoveryMode] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle");
   const [syncMessage, setSyncMessage] = useState<string | undefined>();
 
@@ -68,10 +79,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, next) => {
+    } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next);
       setUser(next?.user ?? null);
-      if (next?.user) queueCloudSync(200);
+      if (event === "PASSWORD_RECOVERY") {
+        setRecoveryMode(true);
+      }
+      if (event === "SIGNED_OUT") {
+        setRecoveryMode(false);
+      }
+      if (next?.user && event !== "PASSWORD_RECOVERY") {
+        queueCloudSync(200);
+      }
     });
 
     return () => {
@@ -83,7 +102,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signUp = useCallback(async (email: string, password: string) => {
     const supabase = getSupabase();
     if (!supabase) return "Cloud sync is not configured.";
-    const { error } = await supabase.auth.signUp({ email, password });
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: accountRedirectUrl() },
+    });
     return error?.message ?? null;
   }, []);
 
@@ -97,10 +120,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return error?.message ?? null;
   }, []);
 
+  const requestPasswordReset = useCallback(async (email: string) => {
+    const supabase = getSupabase();
+    if (!supabase) return "Cloud sync is not configured.";
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: accountRedirectUrl(),
+    });
+    return error?.message ?? null;
+  }, []);
+
+  const updatePassword = useCallback(async (password: string) => {
+    const supabase = getSupabase();
+    if (!supabase) return "Cloud sync is not configured.";
+    const { error } = await supabase.auth.updateUser({ password });
+    if (!error) setRecoveryMode(false);
+    return error?.message ?? null;
+  }, []);
+
+  const clearRecoveryMode = useCallback(() => {
+    setRecoveryMode(false);
+  }, []);
+
   const signOut = useCallback(async () => {
     const supabase = getSupabase();
     if (!supabase) return;
     await supabase.auth.signOut();
+    setRecoveryMode(false);
   }, []);
 
   const syncNow = useCallback(async () => {
@@ -113,10 +158,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       session,
       loading,
+      recoveryMode,
       syncStatus,
       syncMessage,
       signUp,
       signIn,
+      requestPasswordReset,
+      updatePassword,
+      clearRecoveryMode,
       signOut,
       syncNow,
     }),
@@ -125,10 +174,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       session,
       loading,
+      recoveryMode,
       syncStatus,
       syncMessage,
       signUp,
       signIn,
+      requestPasswordReset,
+      updatePassword,
+      clearRecoveryMode,
       signOut,
       syncNow,
     ],
