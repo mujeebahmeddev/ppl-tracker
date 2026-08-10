@@ -33,4 +33,26 @@ export class PplDatabase extends Dexie {
   }
 }
 
-export const db = new PplDatabase();
+let browserDb: PplDatabase | null = null;
+
+/** Dexie must only be constructed in the browser (not during Next SSR). */
+export function getDb(): PplDatabase {
+  if (typeof window === "undefined") {
+    throw new Error("Database is only available in the browser");
+  }
+  if (!browserDb) {
+    browserDb = new PplDatabase();
+  }
+  return browserDb;
+}
+
+/** Lazy proxy so importing `@/lib/db` is safe on the server. */
+export const db: PplDatabase = new Proxy({} as PplDatabase, {
+  get(_target, prop, receiver) {
+    const value = Reflect.get(getDb(), prop, receiver);
+    return typeof value === "function" ? value.bind(getDb()) : value;
+  },
+  set(_target, prop, value) {
+    return Reflect.set(getDb(), prop, value);
+  },
+});
