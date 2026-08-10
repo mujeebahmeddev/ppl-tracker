@@ -365,8 +365,11 @@ export default function AccountPage() {
 
           {mode === "forgot" && (
             <p className="text-xs leading-relaxed text-[var(--muted)]">
-              In Supabase → Authentication → URL Configuration, allow redirect
-              URLs for this site (e.g.{" "}
+              Supabase’s free email allows about <strong>2 emails per hour</strong>.
+              If you see a rate-limit error, wait and try again, or reset the
+              password in Supabase → Authentication → Users.
+              <br />
+              Also set Site URL / redirect allow-list to include{" "}
               <code className="text-[var(--foreground)]">
                 https://ppl-tracker-two.vercel.app/**
               </code>{" "}
@@ -374,7 +377,7 @@ export default function AccountPage() {
               <code className="text-[var(--foreground)]">
                 http://localhost:3000/**
               </code>
-              ).
+              .
             </p>
           )}
         </section>
