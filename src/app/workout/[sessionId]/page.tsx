@@ -32,6 +32,11 @@ export default function WorkoutPage() {
   const sessionId = params.sessionId;
   const router = useRouter();
   const [addOpen, setAddOpen] = useState(false);
+  const [finishOpen, setFinishOpen] = useState(false);
+  const [finishWeight, setFinishWeight] = useState("");
+  const [finishRpe, setFinishRpe] = useState("");
+  const [finishNotes, setFinishNotes] = useState("");
+  const [finishing, setFinishing] = useState(false);
   const [dayFilterOverride, setDayFilterOverride] = useState<
     Exclude<DayType, "rest"> | "all" | null
   >(null);
@@ -119,8 +124,22 @@ export default function WorkoutPage() {
   const sessionDayType = session.dayType;
 
   async function handleComplete() {
-    await completeSession(sessionId);
-    router.push(`/history/${sessionId}`);
+    setFinishing(true);
+    try {
+      const weight = Number(finishWeight);
+      const rpe = Number(finishRpe);
+      await completeSession(sessionId, {
+        bodyWeightKg:
+          finishWeight.trim() && Number.isFinite(weight) ? weight : undefined,
+        perceivedEffort:
+          finishRpe.trim() && Number.isFinite(rpe) ? rpe : undefined,
+        sessionNotes: finishNotes.trim() || undefined,
+      });
+      setFinishOpen(false);
+      router.push(`/history/${sessionId}`);
+    } finally {
+      setFinishing(false);
+    }
   }
 
   async function handleDiscard() {
@@ -310,7 +329,7 @@ export default function WorkoutPage() {
           </button>
           <button
             type="button"
-            onClick={handleComplete}
+            onClick={() => setFinishOpen(true)}
             className="btn-primary w-full shadow-md"
           >
             Complete workout
@@ -361,6 +380,62 @@ export default function WorkoutPage() {
             ))}
           </ul>
         )}
+      </Sheet>
+
+      <Sheet
+        open={finishOpen}
+        onClose={() => setFinishOpen(false)}
+        title="Finish workout"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[var(--muted)]">
+            Optional details saved with this session.
+          </p>
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium uppercase tracking-wider text-[var(--muted)]">
+              Body weight (kg)
+            </span>
+            <input
+              inputMode="decimal"
+              value={finishWeight}
+              onChange={(e) => setFinishWeight(e.target.value)}
+              className="field-input"
+              placeholder="Optional"
+            />
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium uppercase tracking-wider text-[var(--muted)]">
+              RPE (1–10)
+            </span>
+            <input
+              inputMode="numeric"
+              value={finishRpe}
+              onChange={(e) => setFinishRpe(e.target.value)}
+              className="field-input"
+              placeholder="How hard was it?"
+            />
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium uppercase tracking-wider text-[var(--muted)]">
+              Session notes
+            </span>
+            <textarea
+              value={finishNotes}
+              onChange={(e) => setFinishNotes(e.target.value)}
+              className="field-input min-h-24 resize-y"
+              rows={3}
+              placeholder="Energy, pain, PRs…"
+            />
+          </label>
+          <button
+            type="button"
+            disabled={finishing}
+            onClick={handleComplete}
+            className="btn-primary w-full"
+          >
+            {finishing ? "Saving…" : "Save & complete"}
+          </button>
+        </div>
       </Sheet>
     </div>
   );

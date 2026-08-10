@@ -1,8 +1,11 @@
 import { db } from "./db";
+import { toDateKey } from "./dates";
 import { createId } from "./id";
 import type {
+  BodyMeasurement,
   DayType,
   Exercise,
+  MeasurementInput,
   SessionExercise,
   SetLog,
   SetStyle,
@@ -79,12 +82,14 @@ function emptySet(
 export async function startSession(
   dayType: DayType,
   templateId?: string,
+  dateKey?: string,
 ): Promise<string> {
   if (dayType === "rest") {
     throw new Error("Cannot start a rest day session");
   }
 
   const sessionId = createId();
+  const sessionDateKey = dateKey ?? toDateKey();
   let exercisePlan: PlanItem[] = [];
   let resolvedTemplateId = templateId;
 
@@ -137,6 +142,7 @@ export async function startSession(
         dayType,
         templateId: resolvedTemplateId,
         startedAt: Date.now(),
+        dateKey: sessionDateKey,
       });
 
       for (const [index, item] of exercisePlan.entries()) {
@@ -242,8 +248,28 @@ export async function removeExerciseFromSession(
   });
 }
 
-export async function completeSession(sessionId: string): Promise<void> {
-  await db.sessions.update(sessionId, { completedAt: Date.now() });
+export type SessionFinishInput = {
+  bodyWeightKg?: number;
+  perceivedEffort?: number;
+  sessionNotes?: string;
+};
+
+export async function completeSession(
+  sessionId: string,
+  extras?: SessionFinishInput,
+): Promise<void> {
+  await db.sessions.update(sessionId, {
+    completedAt: Date.now(),
+    ...(extras?.bodyWeightKg != null
+      ? { bodyWeightKg: extras.bodyWeightKg }
+      : {}),
+    ...(extras?.perceivedEffort != null
+      ? { perceivedEffort: extras.perceivedEffort }
+      : {}),
+    ...(extras?.sessionNotes != null
+      ? { sessionNotes: extras.sessionNotes }
+      : {}),
+  });
 }
 
 export async function discardSession(sessionId: string): Promise<void> {
@@ -429,3 +455,139 @@ export function groupSessionExercises(
 
   return blocks;
 }
+
+function optionalNumber(value: number | undefined): number | undefined {
+  if (value == null || Number.isNaN(value)) return undefined;
+  return value;
+}
+
+export async function upsertMeasurement(
+  input: MeasurementInput,
+): Promise<string> {
+  const existing = await db.measurements
+    .where("dateKey")
+    .equals(input.dateKey)
+    .first();
+  const now = Date.now();
+  const payload = {
+    dateKey: input.dateKey,
+    bodyWeightKg: optionalNumber(input.bodyWeightKg),
+    bodyFatPct: optionalNumber(input.bodyFatPct),
+    chestCm: optionalNumber(input.chestCm),
+    waistCm: optionalNumber(input.waistCm),
+    hipsCm: optionalNumber(input.hipsCm),
+    leftArmCm: optionalNumber(input.leftArmCm),
+    rightArmCm: optionalNumber(input.rightArmCm),
+    leftThighCm: optionalNumber(input.leftThighCm),
+    rightThighCm: optionalNumber(input.rightThighCm),
+    notes: input.notes ?? "",
+    updatedAt: now,
+  };
+
+  if (existing) {
+    await db.measurements.update(existing.id, payload);
+    return existing.id;
+  }
+
+  const id = createId();
+  await db.measurements.add({
+    id,
+    ...payload,
+    createdAt: now,
+  });
+  return id;
+}
+
+export async function deleteMeasurement(id: string): Promise<void> {
+  await db.measurements.delete(id);
+}
+
+export async function getMeasurementForDate(
+  dateKey: string,
+): Promise<BodyMeasurement | undefined> {
+  return db.measurements.where("dateKey").equals(dateKey).first();
+}
+
+export async function getSessionsForDate(
+  dateKey: string,
+): Promise<WorkoutSession[]> {
+  return db.sessions.where("dateKey").equals(dateKey).sortBy("startedAt");
+}
+
+export type CalendarDaySummary = {
+  dateKey: string;
+  workoutCount: number;
+  hasMeasurement: boolean;
+  dayTypes: DayType[];
+};
+
+export async function getMonthSummaries(
+  year: number,
+  monthIndex: number,
+): Promise<Map<string, CalendarDaySummary>> {
+  const start = toDateKey(new Date(year, monthIndex, 1));
+  const end = toDateKey(new Date(year, monthIndex + 1, 0));
+
+  const sessions = await db.sessions
+    .where("dateKey")
+    .between(start, end, true, true)
+    .toArray();
+  const measurements = await db.measurements
+    .where("dateKey")
+    .between(start, end, true, true)
+    .toArray();
+
+  const map = new Map<string, CalendarDaySummary>();
+
+  for (const s of sessions) {
+    const key = s.dateKey || toDateKey(new Date(s.startedAt));
+    const current = map.get(key) ?? {
+      dateKey: key,
+      workoutCount: 0,
+      hasMeasurement: false,
+      dayTypes: [],
+    };
+    if (s.completedAt) {
+      current.workoutCount += 1;
+      if (!current.dayTypes.includes(s.dayType)) {
+        current.dayTypes.push(s.dayType);
+      }
+    }
+    map.set(key, current);
+  }
+
+  for (const m of measurements) {
+    const current = map.get(m.dateKey) ?? {
+      dateKey: m.dateKey,
+      workoutCount: 0,
+      hasMeasurement: false,
+      dayTypes: [],
+    };
+    current.hasMeasurement = true;
+    map.set(m.dateKey, current);
+  }
+
+  return map;
+}
+
+export type BodyProgressPoint = {
+  dateKey: string;
+  bodyWeightKg?: number;
+  waistCm?: number;
+  chestCm?: number;
+  bodyFatPct?: number;
+};
+
+export async function getBodyProgress(
+  limit = 30,
+): Promise<BodyProgressPoint[]> {
+  const all = await db.measurements.orderBy("dateKey").toArray();
+  return all.slice(-limit).map((m) => ({
+    dateKey: m.dateKey,
+    bodyWeightKg: m.bodyWeightKg,
+    waistCm: m.waistCm,
+    chestCm: m.chestCm,
+    bodyFatPct: m.bodyFatPct,
+  }));
+}
+

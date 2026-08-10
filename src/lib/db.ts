@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import type {
+  BodyMeasurement,
   Exercise,
   SessionExercise,
   SetLog,
@@ -15,17 +16,19 @@ export class PplDatabase extends Dexie {
   sessions!: EntityTable<WorkoutSession, "id">;
   sessionExercises!: EntityTable<SessionExercise, "id">;
   sets!: EntityTable<SetLog, "id">;
+  measurements!: EntityTable<BodyMeasurement, "id">;
 
   constructor() {
-    // v4: exercise video URLs + clean program seed.
-    super("ppl-tracker-v4");
+    // v5: calendar dateKeys + body measurements.
+    super("ppl-tracker-v5");
     this.version(1).stores({
       exercises: "id, dayType, name, primaryMuscle",
       templates: "id, dayType, weekday, sortOrder, name",
       templateExercises: "id, templateId, exerciseId, order",
-      sessions: "id, dayType, startedAt, completedAt",
+      sessions: "id, dayType, dateKey, startedAt, completedAt",
       sessionExercises: "id, sessionId, exerciseId, order",
       sets: "id, sessionExerciseId, setNumber",
+      measurements: "id, dateKey, createdAt",
     });
   }
 }

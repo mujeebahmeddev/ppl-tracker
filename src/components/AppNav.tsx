@@ -19,6 +19,29 @@ const LINKS = [
     ),
   },
   {
+    href: "/calendar",
+    label: "Calendar",
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden>
+        <rect
+          x="3.5"
+          y="5"
+          width="17"
+          height="15"
+          rx="2"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        />
+        <path
+          d="M8 3.5V7M16 3.5V7M3.5 10h17"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </svg>
+    ),
+  },
+  {
     href: "/library",
     label: "Library",
     icon: (
@@ -34,18 +57,24 @@ const LINKS = [
     ),
   },
   {
-    href: "/history",
-    label: "History",
+    href: "/body",
+    label: "Body",
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden>
-        <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M12 8v4.5l3 1.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="12" cy="5.5" r="2" stroke="currentColor" strokeWidth="1.8" />
+        <path
+          d="M8 10h8l-1.5 5.5H9.5L8 10Zm1.5 5.5 1 6h3l1-6"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     ),
   },
   {
     href: "/progress",
-    label: "Progress",
+    label: "Lifts",
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden>
         <path
@@ -67,7 +96,7 @@ export function AppNav() {
 
   return (
     <nav className="app-nav fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur-md">
-      <ul className="mx-auto flex max-w-lg items-stretch justify-around px-1 pb-[env(safe-area-inset-bottom)] pt-1">
+      <ul className="mx-auto flex max-w-lg items-stretch justify-around px-0.5 pb-[env(safe-area-inset-bottom)] pt-1">
         {LINKS.map((link) => {
           const active =
             link.href === "/"
@@ -77,7 +106,7 @@ export function AppNav() {
             <li key={link.href} className="flex-1">
               <Link
                 href={link.href}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-semibold tracking-wide transition-colors active:scale-[0.97] ${
+                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-lg text-[10px] font-semibold tracking-wide transition-colors active:scale-[0.97] ${
                   active
                     ? "text-[var(--accent)]"
                     : "text-[var(--muted)]"

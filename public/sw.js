@@ -1,5 +1,13 @@
 const CACHE = "ppl-tracker-shell-v1";
-const PRECACHE = ["/", "/library", "/history", "/progress", "/manifest.webmanifest"];
+const PRECACHE = [
+  "/",
+  "/calendar",
+  "/library",
+  "/body",
+  "/progress",
+  "/history",
+  "/manifest.webmanifest",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

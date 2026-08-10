@@ -55,6 +55,14 @@ export interface WorkoutSession {
   templateId?: string;
   startedAt: number;
   completedAt?: number;
+  /** YYYY-MM-DD for calendar grouping. */
+  dateKey: string;
+  /** Optional session bodyweight (kg). */
+  bodyWeightKg?: number;
+  /** RPE 1–10. */
+  perceivedEffort?: number;
+  /** Free-form session notes. */
+  sessionNotes?: string;
 }
 
 export interface SessionExercise {
@@ -80,6 +88,30 @@ export interface SetLog {
   durationSec: number;
   completed: boolean;
 }
+
+/** Full body check-in for a calendar day. */
+export interface BodyMeasurement {
+  id: string;
+  /** YYYY-MM-DD */
+  dateKey: string;
+  bodyWeightKg?: number;
+  bodyFatPct?: number;
+  chestCm?: number;
+  waistCm?: number;
+  hipsCm?: number;
+  leftArmCm?: number;
+  rightArmCm?: number;
+  leftThighCm?: number;
+  rightThighCm?: number;
+  notes: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type MeasurementInput = Omit<
+  BodyMeasurement,
+  "id" | "createdAt" | "updatedAt"
+>;
 
 export const DAY_TYPES: Exclude<DayType, "rest">[] = ["push", "pull", "legs"];
 

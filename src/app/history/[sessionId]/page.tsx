@@ -127,6 +127,21 @@ export default function HistoryDetailPage() {
         <p className="text-sm text-[var(--muted)]">
           {new Date(when).toLocaleString()}
         </p>
+        {(session.bodyWeightKg != null ||
+          session.perceivedEffort != null ||
+          session.sessionNotes) && (
+          <div className="rounded-lg bg-[var(--surface-2)]/70 px-3 py-2 text-sm">
+            {session.bodyWeightKg != null && (
+              <p>Body weight: {session.bodyWeightKg} kg</p>
+            )}
+            {session.perceivedEffort != null && (
+              <p>RPE: {session.perceivedEffort}</p>
+            )}
+            {session.sessionNotes && (
+              <p className="text-[var(--muted)]">{session.sessionNotes}</p>
+            )}
+          </div>
+        )}
       </header>
 
       {blocks.length === 0 ? (

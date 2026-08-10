@@ -67,7 +67,7 @@ export default function ProgressPage() {
           Progress
         </h1>
         <p className="text-sm text-[var(--muted)]">
-          Best weight and volume over recent sessions.
+          Best weight and volume over recent lift sessions.
         </p>
       </header>
 

@@ -679,7 +679,7 @@ const SEED_TEMPLATES: TemplateSeed[] = [
   },
 ];
 
-const SEED_FLAG = "ppl-tracker-seeded-v4";
+const SEED_FLAG = "ppl-tracker-seeded-v5";
 
 /** Prevents React Strict Mode from double-seeding the database. */
 let seedPromise: Promise<void> | null = null;
@@ -691,6 +691,7 @@ async function clearAllTables(): Promise<void> {
   await db.templateExercises.clear();
   await db.templates.clear();
   await db.exercises.clear();
+  await db.measurements.clear();
 }
 
 async function runSeed(): Promise<void> {
