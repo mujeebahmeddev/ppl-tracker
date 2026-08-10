@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { toDateKey } from "./dates";
 import { createId } from "./id";
+import { queueCloudSync } from "./sync";
 import type {
   BodyMeasurement,
   DayType,
@@ -39,6 +40,7 @@ export async function addExercise(input: ExerciseInput): Promise<string> {
     ...input,
     createdAt: Date.now(),
   });
+  queueCloudSync();
   return id;
 }
 
@@ -47,6 +49,7 @@ export async function updateExercise(
   input: ExerciseInput,
 ): Promise<void> {
   await db.exercises.update(id, input);
+  queueCloudSync();
 }
 
 export async function deleteExercise(id: string): Promise<void> {
@@ -59,6 +62,7 @@ export async function deleteExercise(id: string): Promise<void> {
       await db.templateExercises.where("exerciseId").equals(id).delete();
     },
   );
+  queueCloudSync();
 }
 
 export async function getActiveSession(): Promise<WorkoutSession | undefined> {
@@ -169,6 +173,7 @@ export async function startSession(
     },
   );
 
+  queueCloudSync();
   return sessionId;
 }
 
@@ -213,6 +218,7 @@ export async function addExerciseToSession(
       });
     }
   });
+  queueCloudSync();
 }
 
 export async function updateSet(
@@ -222,6 +228,7 @@ export async function updateSet(
   >,
 ): Promise<void> {
   await db.sets.update(setId, patch);
+  queueCloudSync();
 }
 
 export async function addSetToSessionExercise(
@@ -236,6 +243,7 @@ export async function addSetToSessionExercise(
     id: createId(),
     ...emptySet(sessionExerciseId, setNumber),
   });
+  queueCloudSync();
 }
 
 /** Delete one set and renumber remaining sets for that exercise. */
@@ -258,6 +266,7 @@ export async function removeSetFromSessionExercise(
       }
     }
   });
+  queueCloudSync();
 }
 
 /** Remove one exercise (and its sets) from a live or past session. */
@@ -268,6 +277,7 @@ export async function removeExerciseFromSession(
     await db.sets.where("sessionExerciseId").equals(sessionExerciseId).delete();
     await db.sessionExercises.delete(sessionExerciseId);
   });
+  queueCloudSync();
 }
 
 export type SessionFinishInput = {
@@ -292,6 +302,7 @@ export async function completeSession(
       ? { sessionNotes: extras.sessionNotes }
       : {}),
   });
+  queueCloudSync();
 }
 
 export async function discardSession(sessionId: string): Promise<void> {
@@ -313,6 +324,7 @@ export async function discardSession(sessionId: string): Promise<void> {
       await db.sessions.delete(sessionId);
     },
   );
+  queueCloudSync();
 }
 
 /** Delete a completed (or in-progress) workout session. */
@@ -497,6 +509,7 @@ export async function upsertMeasurement(
     bodyFatPct: optionalNumber(input.bodyFatPct),
     chestCm: optionalNumber(input.chestCm),
     waistCm: optionalNumber(input.waistCm),
+    abdomenCm: optionalNumber(input.abdomenCm),
     hipsCm: optionalNumber(input.hipsCm),
     leftArmCm: optionalNumber(input.leftArmCm),
     rightArmCm: optionalNumber(input.rightArmCm),
@@ -508,6 +521,7 @@ export async function upsertMeasurement(
 
   if (existing) {
     await db.measurements.update(existing.id, payload);
+    queueCloudSync();
     return existing.id;
   }
 
@@ -517,11 +531,24 @@ export async function upsertMeasurement(
     ...payload,
     createdAt: now,
   });
+  queueCloudSync();
   return id;
 }
 
 export async function deleteMeasurement(id: string): Promise<void> {
   await db.measurements.delete(id);
+  queueCloudSync();
+}
+
+/** Most recent check-in strictly before `dateKey`. */
+export async function getPreviousMeasurement(
+  dateKey: string,
+): Promise<BodyMeasurement | undefined> {
+  const prior = await db.measurements
+    .where("dateKey")
+    .below(dateKey)
+    .sortBy("dateKey");
+  return prior.at(-1);
 }
 
 export async function getMeasurementForDate(
@@ -596,6 +623,7 @@ export type BodyProgressPoint = {
   dateKey: string;
   bodyWeightKg?: number;
   waistCm?: number;
+  abdomenCm?: number;
   chestCm?: number;
   bodyFatPct?: number;
 };
@@ -608,8 +636,20 @@ export async function getBodyProgress(
     dateKey: m.dateKey,
     bodyWeightKg: m.bodyWeightKg,
     waistCm: m.waistCm,
+    abdomenCm: m.abdomenCm,
     chestCm: m.chestCm,
     bodyFatPct: m.bodyFatPct,
   }));
+}
+
+/** Format a signed delta for UI (e.g. +0.4, −1.2). */
+export function formatDelta(
+  current?: number,
+  previous?: number,
+): string | null {
+  if (current == null || previous == null) return null;
+  const d = Math.round((current - previous) * 10) / 10;
+  if (d === 0) return "0";
+  return d > 0 ? `+${d}` : `${d}`;
 }
 

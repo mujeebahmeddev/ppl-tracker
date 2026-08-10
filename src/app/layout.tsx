@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree, Syne } from "next/font/google";
 import { AppNav } from "@/components/AppNav";
+import { AuthProvider } from "@/components/AuthProvider";
 import { DbProvider } from "@/components/DbProvider";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { RegisterSW } from "@/components/RegisterSW";
@@ -57,12 +58,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-dvh flex flex-col font-sans touch-manipulation">
         <DbProvider>
-          <main className="app-main mx-auto w-full max-w-lg flex-1 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] sm:max-w-xl md:max-w-2xl">
-            {children}
-          </main>
-          <AppNav />
-          <InstallPrompt />
-          <RegisterSW />
+          <AuthProvider>
+            <main className="app-main mx-auto w-full max-w-lg flex-1 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] sm:max-w-xl md:max-w-2xl">
+              {children}
+            </main>
+            <AppNav />
+            <InstallPrompt />
+            <RegisterSW />
+          </AuthProvider>
         </DbProvider>
       </body>
     </html>

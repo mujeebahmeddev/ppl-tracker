@@ -98,6 +98,8 @@ export interface BodyMeasurement {
   bodyFatPct?: number;
   chestCm?: number;
   waistCm?: number;
+  /** Navel / abdomen circumference. */
+  abdomenCm?: number;
   hipsCm?: number;
   leftArmCm?: number;
   rightArmCm?: number;

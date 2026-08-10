@@ -1,6 +1,8 @@
 # PPL Tracker
 
-Local-first tracker for a weekly Push / Pull / Legs split. Works as a **Progressive Web App** — install it on your phone (Samsung / Android Chrome) for a smooth, app-like experience. Data stays on your device (IndexedDB).
+Local-first tracker for a weekly Push / Pull / Legs split. Works as a **Progressive Web App** — install it on your phone (Samsung / Android Chrome) for a smooth, app-like experience.
+
+Data is stored on-device in IndexedDB. Optional **Supabase sign-in** backs up workouts and body check-ins to the cloud so they survive refreshes, new devices, and cleared browser storage.
 
 ## Weekly schedule
 
@@ -18,10 +20,25 @@ Local-first tracker for a weekly Push / Pull / Legs split. Works as a **Progress
 
 ```bash
 npm install
+cp .env.local.example .env.local   # optional, for cloud sync
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+## Cloud backup (Supabase)
+
+1. Create a free project at [supabase.com](https://supabase.com)
+2. In **SQL Editor**, run `supabase/schema.sql`
+3. In **Project Settings → API**, copy the Project URL and anon public key
+4. Put them in `.env.local` (local) and in Vercel **Environment Variables** (production):
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+5. Redeploy, then open **Sign in / Account** from the Today header
+
+While signed in, local changes sync to your account. Signing in on another device pulls that backup down.
+
+Without those env vars, the app still works fully offline on the device.
 
 ## Deploy (recommended: Vercel)
 
@@ -35,22 +52,18 @@ cd ~/Projects/ppl-tracker
 vercel
 ```
 
-Follow the prompts, then open the URL it prints (e.g. `https://ppl-tracker.vercel.app`).
-
 ### Option B — GitHub + Vercel dashboard
 
 1. Push this repo to GitHub
 2. Go to [vercel.com/new](https://vercel.com/new)
 3. Import the repo → Deploy (defaults are fine)
+4. Add the Supabase env vars if you want cloud sync
 
 ### After deploy — install on Galaxy S25 Ultra
 
 1. Open the live URL in **Chrome**
-2. Tap the menu (⋮) → **Add to Home screen** / **Install app**  
-   (or use the in-app **Install** banner when it appears)
-3. Launch **PPL** from your home screen — full-screen, thumb-friendly logging
-
-Your workout history stays on that phone. Clearing Chrome site data or uninstalling the PWA can wipe local data — don’t clear site storage if you want to keep logs.
+2. Tap the menu (⋮) → **Add to Home screen** / **Install app**
+3. Launch **PPL** from your home screen
 
 ## Mobile notes
 
@@ -62,5 +75,5 @@ Your workout history stays on that phone. Clearing Chrome site data or uninstall
 ## Stack
 
 - Next.js (App Router) + TypeScript + Tailwind CSS
-- Dexie (IndexedDB)
+- Dexie (IndexedDB) + optional Supabase Auth / Postgres sync
 - Recharts + PWA manifest / service worker

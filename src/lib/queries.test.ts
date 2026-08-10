@@ -6,6 +6,7 @@ import {
   removeSetFromSessionExercise,
   upsertMeasurement,
   getMeasurementForDate,
+  getPreviousMeasurement,
   deleteMeasurement,
 } from "@/lib/queries";
 import { createId } from "@/lib/id";
@@ -134,6 +135,7 @@ describe("measurements", () => {
       dateKey: "2026-08-10",
       bodyWeightKg: 79.5,
       waistCm: 84,
+      abdomenCm: 90,
       notes: "updated",
     });
 
@@ -141,9 +143,40 @@ describe("measurements", () => {
     const saved = await getMeasurementForDate("2026-08-10");
     expect(saved?.bodyWeightKg).toBe(79.5);
     expect(saved?.waistCm).toBe(84);
+    expect(saved?.abdomenCm).toBe(90);
     expect(await db.measurements.count()).toBe(1);
 
     await deleteMeasurement(id1);
     expect(await getMeasurementForDate("2026-08-10")).toBeUndefined();
+  });
+
+  it("returns the previous check-in before a date", async () => {
+    await upsertMeasurement({
+      dateKey: "2026-08-08",
+      bodyWeightKg: 81,
+      abdomenCm: 92,
+      notes: "",
+    });
+    await upsertMeasurement({
+      dateKey: "2026-08-10",
+      bodyWeightKg: 80,
+      abdomenCm: 90,
+      notes: "",
+    });
+
+    const previous = await getPreviousMeasurement("2026-08-10");
+    expect(previous?.dateKey).toBe("2026-08-08");
+    expect(previous?.abdomenCm).toBe(92);
+    expect(await getPreviousMeasurement("2026-08-08")).toBeUndefined();
+  });
+});
+
+describe("formatDelta", () => {
+  it("formats signed deltas", async () => {
+    const { formatDelta } = await import("./queries");
+    expect(formatDelta(80, 81)).toBe("-1");
+    expect(formatDelta(80.4, 80)).toBe("+0.4");
+    expect(formatDelta(80, 80)).toBe("0");
+    expect(formatDelta(80, undefined)).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MeasurementForm } from "@/components/MeasurementForm";
+import { PreviousCheckIn } from "@/components/PreviousCheckIn";
 import { Sheet } from "@/components/Sheet";
 import {
   addMonths,
@@ -20,6 +21,7 @@ import {
   getActiveSession,
   getMeasurementForDate,
   getMonthSummaries,
+  getPreviousMeasurement,
   getSessionsForDate,
   startSession,
   upsertMeasurement,
@@ -33,6 +35,53 @@ import {
 } from "@/lib/types";
 
 const WEEK_HEADERS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function PriorWorkouts({ beforeDateKey }: { beforeDateKey: string }) {
+  const prior = useLiveQuery(async () => {
+    const sessions = await db.sessions
+      .where("dateKey")
+      .below(beforeDateKey)
+      .toArray();
+    return sessions
+      .filter((s) => s.completedAt != null)
+      .sort(
+        (a, b) =>
+          b.dateKey.localeCompare(a.dateKey) || b.startedAt - a.startedAt,
+      )
+      .slice(0, 3);
+  }, [beforeDateKey]);
+
+  if (!prior?.length) {
+    return (
+      <p className="text-sm text-[var(--muted)]">No earlier workouts logged.</p>
+    );
+  }
+
+  return (
+    <ul className="space-y-2">
+      {prior.map((s) => (
+        <li key={s.id}>
+          <Link
+            href={`/history/${s.id}`}
+            className="flex items-center justify-between rounded-lg bg-[var(--surface-2)]/70 px-3 py-2.5 text-sm"
+          >
+            <span>
+              <span className="font-medium">
+                {DAY_LABELS[s.dayType as DayType]}
+              </span>
+              <span className="mt-0.5 block text-xs text-[var(--muted)]">
+                {formatDateKey(s.dateKey)}
+                {s.bodyWeightKg != null ? ` · ${s.bodyWeightKg} kg` : ""}
+                {s.perceivedEffort != null ? ` · RPE ${s.perceivedEffort}` : ""}
+              </span>
+            </span>
+            <span className="text-[var(--muted)]">View</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function CalendarPage() {
   const router = useRouter();
@@ -55,6 +104,10 @@ export default function CalendarPage() {
   );
   const dayMeasurement = useLiveQuery(
     () => getMeasurementForDate(selectedKey),
+    [selectedKey],
+  );
+  const previousMeasurement = useLiveQuery(
+    () => getPreviousMeasurement(selectedKey),
     [selectedKey],
   );
   const templates = useLiveQuery(
@@ -277,6 +330,9 @@ export default function CalendarPage() {
               {dayMeasurement.waistCm != null && (
                 <li>Waist: {dayMeasurement.waistCm} cm</li>
               )}
+              {dayMeasurement.abdomenCm != null && (
+                <li>Abdomen: {dayMeasurement.abdomenCm} cm</li>
+              )}
               {dayMeasurement.chestCm != null && (
                 <li>Chest: {dayMeasurement.chestCm} cm</li>
               )}
@@ -303,6 +359,18 @@ export default function CalendarPage() {
             </ul>
           )}
         </div>
+
+        <div className="space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+            Previous days
+          </h3>
+          <PreviousCheckIn
+            previous={previousMeasurement}
+            current={dayMeasurement}
+            title="Last check-in before this day"
+          />
+          <PriorWorkouts beforeDateKey={selectedKey} />
+        </div>
       </section>
 
       <Sheet
@@ -314,6 +382,7 @@ export default function CalendarPage() {
           key={dayMeasurement?.id ?? selectedKey}
           dateKey={selectedKey}
           initial={dayMeasurement}
+          previous={previousMeasurement}
           onSubmit={saveMeasurement}
         />
       </Sheet>

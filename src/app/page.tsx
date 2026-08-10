@@ -1,8 +1,10 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/AuthProvider";
 import { db } from "@/lib/db";
 import { getActiveSession, startSession } from "@/lib/queries";
 import {
@@ -15,6 +17,7 @@ import {
 
 export default function TodayPage() {
   const router = useRouter();
+  const { user, configured } = useAuth();
   const [starting, setStarting] = useState<string | null>(null);
   const todayWeekday = useMemo(() => weekdayFromDate(), []);
 
@@ -55,9 +58,17 @@ export default function TodayPage() {
   return (
     <div className="space-y-8">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
-          PPL Tracker
-        </p>
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
+            PPL Tracker
+          </p>
+          <Link
+            href="/account"
+            className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]"
+          >
+            {user ? "Account" : configured ? "Sign in" : "Cloud"}
+          </Link>
+        </div>
         <h1 className="font-display text-3xl font-semibold tracking-tight">
           Today
         </h1>

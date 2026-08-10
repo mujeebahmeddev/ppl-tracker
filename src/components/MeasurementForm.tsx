@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { PreviousCheckIn } from "@/components/PreviousCheckIn";
 import type { BodyMeasurement, MeasurementInput } from "@/lib/types";
 
 type Props = {
   dateKey: string;
   initial?: Partial<BodyMeasurement>;
+  previous?: BodyMeasurement | null;
   onSubmit: (input: MeasurementInput) => Promise<void> | void;
   submitLabel?: string;
 };
@@ -24,6 +26,7 @@ function parseOptional(value: string): number | undefined {
 export function MeasurementForm({
   dateKey,
   initial,
+  previous,
   onSubmit,
   submitLabel = "Save measurements",
 }: Props) {
@@ -33,6 +36,7 @@ export function MeasurementForm({
   const [bodyFatPct, setBodyFatPct] = useState(numOrEmpty(initial?.bodyFatPct));
   const [chestCm, setChestCm] = useState(numOrEmpty(initial?.chestCm));
   const [waistCm, setWaistCm] = useState(numOrEmpty(initial?.waistCm));
+  const [abdomenCm, setAbdomenCm] = useState(numOrEmpty(initial?.abdomenCm));
   const [hipsCm, setHipsCm] = useState(numOrEmpty(initial?.hipsCm));
   const [leftArmCm, setLeftArmCm] = useState(numOrEmpty(initial?.leftArmCm));
   const [rightArmCm, setRightArmCm] = useState(numOrEmpty(initial?.rightArmCm));
@@ -45,6 +49,15 @@ export function MeasurementForm({
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [saving, setSaving] = useState(false);
 
+  const draft: Partial<BodyMeasurement> = {
+    bodyWeightKg: parseOptional(bodyWeightKg),
+    bodyFatPct: parseOptional(bodyFatPct),
+    chestCm: parseOptional(chestCm),
+    waistCm: parseOptional(waistCm),
+    abdomenCm: parseOptional(abdomenCm),
+    hipsCm: parseOptional(hipsCm),
+  };
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -55,6 +68,7 @@ export function MeasurementForm({
         bodyFatPct: parseOptional(bodyFatPct),
         chestCm: parseOptional(chestCm),
         waistCm: parseOptional(waistCm),
+        abdomenCm: parseOptional(abdomenCm),
         hipsCm: parseOptional(hipsCm),
         leftArmCm: parseOptional(leftArmCm),
         rightArmCm: parseOptional(rightArmCm),
@@ -69,6 +83,8 @@ export function MeasurementForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      <PreviousCheckIn previous={previous} current={draft} />
+
       <div className="grid grid-cols-2 gap-3">
         <Field label="Body weight (kg)">
           <input
@@ -108,6 +124,15 @@ export function MeasurementForm({
             value={waistCm}
             onChange={(e) => setWaistCm(e.target.value)}
             className="field-input"
+          />
+        </Field>
+        <Field label="Abdomen">
+          <input
+            inputMode="decimal"
+            value={abdomenCm}
+            onChange={(e) => setAbdomenCm(e.target.value)}
+            className="field-input"
+            placeholder="navel"
           />
         </Field>
         <Field label="Hips">
